@@ -29,7 +29,8 @@ function createServer() {
         content: [
           {
             type: "text",
-                                                            }
+            text: JSON.stringify(report, null, 2)
+          }
         ]
       };
     }
@@ -38,4 +39,5 @@ function createServer() {
   return server;
 }
 
-serveStdio(serveStdio(serveStdio(.error("ux-audit-mcp server running on stdio");
+serveStdio(createServer);
+console.error("ux-audit-mcp server running on stdio");

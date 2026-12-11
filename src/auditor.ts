@@ -15,7 +15,6 @@ export interface AuditReport {
 export function auditUiSnippet(code: string, checkAsyncStates = true): AuditReport {
   const findings: AuditFinding[] = [];
 
-  // 1. Accessibility: Images missing alt text
   const imgTags = code.match(/<img\b[^>]*>/gi) ?? [];
   for (const tag of imgTags) {
     if (!/\balt\s*=/.test(tag)) {
@@ -28,32 +27,47 @@ export function auditUiSnippet(code: string, checkAsyncStates = true): AuditRepo
     }
   }
 
-  // 2. Accessibility: Icon-only buttons missing aria-label
   const buttonMatches = code.match(/<button\b[^>]*>[\s\S]*?<\/button>/gi) ?? [];
   for (const btn of buttonMatches) {
     const innerText = btn.replace(/<[^>]+>/g, "").trim();
-    const hasAria = /\baria-l    const hasArilabelledby\s*=/.test(btn);
-    if (!in    if (!in    iria    if (!in  dings.push({
-        ruleId: "A11Y-BTN-LABEL",
-                       ic                 age: "Icon-only button lacks accessible text or aria-label.",
-        fix: 'Add aria-label="Action name" to the <butto        fix: 'Add aria-label="Action// 3. Accessibility: Form inputs without accessible        fix: 'Add aria-label="Action name" to the <*>/gi) ?? [];
-  for (const input o  for (const input o  for (const\s*["']hidden["']/i.test(input)) continue;
-    const has    const has    const has *=|\baria-labelledby\s*=/.test(input);
-    const idMatch = input.match(/\bid\s*=\    const idMatch = input.match(/\bid\s*=\    const idMatch = input.match(/xp(`<label[^>]*for\\s*=    const idMatch = input.match(/\bid\s*=\    const idMatcLabelAttr && !hasMatchingFor) {
+    const hasAria = /\baria-label\s*=|\baria-labelledby\s*=/.test(btn);
+    if (!innerText && !hasAria) {
       findings.push({
-        ruleId: "A11Y-INPUT-L        ruleId: "A11Y-INPUT-L     ",
+        ruleId: "A11Y-BTN-LABEL",
+        severity: "critical",
+        message: "Icon-only button lacks accessible text or aria-label.",
+        fix: 'Add aria-label="Action name" to the <button> element.'
+      });
+    }
+  }
+
+  const inputTags = code.match(/<input\b[^>]*>/gi) ?? [];
+  for (const input of inputTags) {
+    if (/type\s*=\s*["']hidden["']/i.test(input)) continue;
+    const hasLabelAttr = /\baria-label\s*=|\baria-labelledby\s*=/.test(input);
+    const idMatch = input.match(/\bid\s*=\s*["']([^"']+)["']/i);
+    const hasMatchingFor =
+      idMatch && new RegExp(`<label[^>]*for\\s*=\\s*["']${idMatch[1]}["']`, "i").test(code);
+
+    if (!hasLabelAttr && !hasMatchingFor) {
+      findings.push({
+        ruleId: "A11Y-INPUT-LABEL",
+        severity: "critical",
         message: "Form input has no associated <label> or aria-label.",
-        fix: "Pair input id with <label htmlFor=...> or ad        fix: "Pair input id with <label htmlFor=...> otem Hygiene: Hardcoded hex colors bypassing design tokens
+        fix: "Pair input id with <label htmlFor=...> or add aria-label."
+      });
+    }
+  }
+
   if (/#(?:[0-9a-fA-F]{3}){1,2}\b/.test(code)) {
     findings.push({
       ruleId: "TOKEN-RAW-HEX",
       severity: "warning",
       message: "Hardcoded hex color detected instead of a semantic design token.",
-      fix: "Replace raw hex values with CSS variables or Tailwind theme tokens (e.g., var(--color-surface-primary))."
+      fix: "Replace raw hex values with CSS variables or Tailwind theme tokens."
     });
   }
 
-  // 5. Agentic / Async Resilience: Data-fetching UI missing loading or error states
   if (checkAsyncStates && /\b(fetch|useQuery|useSWR|axios)\b/.test(code)) {
     const hasLoading = /\b(isLoading|loading|Skeleton|Spinner)\b/i.test(code);
     const hasError = /\b(isError|error|ErrorBoundary|Alert)\b/i.test(code);
@@ -68,8 +82,16 @@ export function auditUiSnippet(code: string, checkAsyncStates = true): AuditRepo
   }
 
   const criticalCount = findings.filter((f) => f.severity === "critical").length;
-  const warningCount = findings.filter((f) => f.severity ==  const warningCount = finst score = Math.max(0, 100 - criticalCount * 30 - warningCount * 10);
-  const passed  const passed  const passed  const passed  const passed  const passed  const passed  const passed  const passed  co00  c{warningCo  const passed  const passed  const passed  const passed  const passed  const passingCount} warning(s) found.`,
+  const warningCount = findings.filter((f) => f.severity === "warning").length;
+  const score = Math.max(0, 100 - criticalCount * 30 - warningCount * 10);
+  const passed = criticalCount === 0;
+
+  return {
+    passed,
+    score,
+    summary: passed
+      ? `Passed with score ${score}/100 (${warningCount} warning(s)).`
+      : `Blocked: ${criticalCount} critical issue(s) and ${warningCount} warning(s) found.`,
     findings
   };
 }

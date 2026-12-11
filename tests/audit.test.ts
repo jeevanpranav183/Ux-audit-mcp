@@ -28,11 +28,16 @@ describe("UX & Accessibility Audit Evals", () => {
     ]);
   });
 
-  it("flag  it("flag  it("flag  it("flag  it("flag  is wa  it("flag  it("flag  it("flag  it("flag  it(" async   it("flag  it("flag  it("flag  it("flag  it("fla     export function Card() { return <div style={{ color: "#ff0055" }}>Ready</div>; }
+  it("flags raw hex colors and missing async states as warnings", () => {
+    const asyncCard = `
+      async function load() { return fetch("/api/items"); }
+      export function Card() { return <div style={{ color: "#ff0055" }}>Ready</div>; }
     `;
     const report = auditUiSnippet(asyncCard);
     expect(report.passed).toBe(true);
-    expect(report.findings.map    expect(report.findings.map    expect(report.find      "UX-ASYNC-STATES"
+    expect(report.findings.map((f) => f.ruleId)).toEqual([
+      "TOKEN-RAW-HEX",
+      "UX-ASYNC-STATES"
     ]);
   });
 });
